@@ -1,0 +1,95 @@
+local Players = game:GetService("Players")
+local RunService = game:GetService("RunService")
+local UserInputService = game:GetService("UserInputService")
+local CoreGui = game:GetService("CoreGui")
+
+local player = Players.LocalPlayer
+local camera = workspace.CurrentCamera
+
+-- Variables
+local shiftLockEnabled = false
+
+-- GUI في CoreGui
+local screenGui = Instance.new("ScreenGui")
+screenGui.Name = "ShiftLockLite"
+screenGui.ResetOnSpawn = false
+screenGui.Parent = CoreGui -- هنا التغيير 🔥
+
+-- Button
+local button = Instance.new("ImageButton")
+button.Size = UDim2.new(0, 60, 0, 60)
+button.Position = UDim2.new(0.8, 0, 0.5, 0)
+button.BackgroundTransparency = 1
+button.Image = "rbxassetid://16812589014"
+button.Parent = screenGui
+
+-- Drag
+local dragging = false
+local dragStart
+local startPos
+
+button.InputBegan:Connect(function(input)
+	if input.UserInputType == Enum.UserInputType.MouseButton1 or input.UserInputType == Enum.UserInputType.Touch then
+		dragging = true
+		dragStart = input.Position
+		startPos = button.Position
+	end
+end)
+
+button.InputChanged:Connect(function(input)
+	if dragging and (input.UserInputType == Enum.UserInputType.MouseMovement or input.UserInputType == Enum.UserInputType.Touch) then
+		local delta = input.Position - dragStart
+		button.Position = UDim2.new(
+			startPos.X.Scale,
+			startPos.X.Offset + delta.X,
+			startPos.Y.Scale,
+			startPos.Y.Offset + delta.Y
+		)
+	end
+end)
+
+button.InputEnded:Connect(function(input)
+	if input.UserInputType == Enum.UserInputType.MouseButton1 or input.UserInputType == Enum.UserInputType.Touch then
+		dragging = false
+	end
+end)
+
+-- Shift Lock
+local function toggleShiftLock()
+	if not player.Character or not player.Character:FindFirstChild("Humanoid") then return end
+	local humanoid = player.Character.Humanoid
+
+	shiftLockEnabled = not shiftLockEnabled
+
+	if shiftLockEnabled then
+		humanoid.CameraOffset = Vector3.new(1.7, 0.5, 0)
+		humanoid.AutoRotate = false
+		button.Image = "rbxassetid://7986256039"
+	else
+		humanoid.CameraOffset = Vector3.new(0, 0, 0)
+		humanoid.AutoRotate = true
+		button.Image = "rbxassetid://16812589014"
+	end
+end
+
+button.MouseButton1Click:Connect(toggleShiftLock)
+
+-- Camera follow
+RunService.RenderStepped:Connect(function()
+	if shiftLockEnabled and player.Character and player.Character:FindFirstChild("HumanoidRootPart") then
+		local root = player.Character.HumanoidRootPart
+		local _, y = camera.CFrame:ToEulerAnglesYXZ()
+		root.CFrame = CFrame.new(root.Position) * CFrame.Angles(0, y, 0)
+	end
+end)
+
+-- Respawn fix
+player.CharacterAdded:Connect(function(char)
+	task.wait(0.5)
+	local humanoid = char:WaitForChild("Humanoid")
+
+	humanoid.CameraOffset = Vector3.new(0,0,0)
+	humanoid.AutoRotate = true
+	shiftLockEnabled = false
+	button.Image = "rbxassetid://16812589014"
+end)
